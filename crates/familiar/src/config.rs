@@ -1,4 +1,5 @@
 use familiar_core::APPROVAL_TTL_MS;
+use familiar_desktop::DesktopConfig;
 use serde::{Deserialize, Serialize};
 use std::env;
 use std::ffi::OsString;
@@ -27,6 +28,7 @@ pub struct Config {
     pub hex: HexConfig,
     pub agent: AgentConfig,
     pub approvals: ApprovalsConfig,
+    pub desktop: DesktopConfig,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]

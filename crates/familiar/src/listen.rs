@@ -6,6 +6,7 @@ use crate::hex::client::{HexClient, HexError, HexEvents, StreamInfo};
 use crate::hex::sse::StreamEvent;
 use crate::hex::wav::encode_f32le;
 use crate::session;
+use familiar_desktop::Desktop;
 use std::io::{BufRead, Write};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -71,7 +72,8 @@ pub fn run(
         return Ok(());
     }
     let agent = AgentClient::from_config(&config.agent)?;
-    session::run_with_agent(text, &agent, input, output)
+    let desktop = Desktop::new(config.desktop);
+    session::run_with_agent_and_desktop(text, &agent, &desktop, input, output)
 }
 
 fn reached_limit(started_ms: u64, seconds: Option<u64>) -> bool {

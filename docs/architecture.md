@@ -27,6 +27,10 @@ crates/core                 módulo profundo, puro, sin IO
     apply.rs                transiciones de plan/confirmación/rechazo
     control.rs              cancel/pause/resume/action/tick
 
+crates/desktop                 ejecutor de acciones Linux/Hyprland (side effects)
+  runner.rs                 seam privado: ProcessRunner + FakeRunner (tests)
+  commands.rs               resolución .desktop, keysyms wtype, dirs XDG
+
 crates/familiar                adapters y entrada
   cli.rs                    clap + comandos doctor/config/preview
   config.rs                 TOML, defaults, parse estricto
@@ -125,6 +129,18 @@ audit log JSONL + HUD / TTS opcional
 - **Hotkey**: binding de Hyprland a `familiar toggle`, que habla con el socket Unix. No agregamos librería de hotkeys globales.
 - **Audio**: `cpal` recién cuando se verifique que `/streams` exige chunks del cliente; si Hex puede usar su propio micrófono, se evita el segundo cliente ALSA/PipeWire.
 - **TTS**: diferido; salida por defecto texto en el HUD. Después, local (Piper/Kokoro) o cloud opt-in, con barge-in que cancele media y lógica.
+
+## Ejecutor de escritorio
+
+`Desktop::execute(turn, &Action, &Authorization, now_ms)` re-verifica la aprobación
+(acción, turno, ventana y un solo uso) y ejecuta según `DesktopConfig`:
+
+- `dry_run = true` por defecto: devuelve `Outcome::DryRun` sin tocar la PC;
+- `OpenApp` resuelve el `.desktop` y lanza `gtk-launch` sin shell;
+- `Observe`/`FocusWindow`/`Click` usan `hyprctl`; `TypeText`/`KeyPress` usan `wtype`;
+  `Click` además requiere `ydotool`; `DeleteFile` usa `gio trash`;
+- `RunCommand` solo corre programas en `desktop.allowed_commands`, directo por
+  `Command::new` sin shell; todo lo demás devuelve error explícito.
 
 ## Seguridad y privacidad
 

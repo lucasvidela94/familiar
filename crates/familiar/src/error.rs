@@ -3,6 +3,7 @@ use crate::audio::AudioError;
 use crate::config::ConfigError;
 use crate::hex::client::HexError;
 use familiar_core::ActionError;
+use familiar_desktop::DesktopError;
 use thiserror::Error;
 
 #[derive(Debug, Error)]
@@ -19,6 +20,8 @@ pub enum AppError {
     Audio(#[from] AudioError),
     #[error("Hex: {0}")]
     Hex(#[from] HexError),
+    #[error("escritorio: {0}")]
+    Desktop(#[from] DesktopError),
     #[error("agente: {0}")]
     Agent(#[from] AgentError),
     #[error("entrada/salida: {0}")]

@@ -25,7 +25,9 @@ about to do, and only acts with your approval.
 ## What it does
 
 - `familiar run "abrí Firefox"`: asks the model for an action, previews it, and
-  asks `[s] confirmar / [n] rechazar / [c] cancelar`; execution is dry-run for now
+  asks `[s] confirmar / [n] rechazar / [c] cancelar`; with `desktop.dry_run = false`
+  the confirmed action runs through the Hyprland/Linux executor (still dry-run by
+  default)
 - `familiar transcribe audio.wav`: transcribes a 16 kHz mono WAV through the
   running Hex app using `/streams` create, audio chunks, SSE events, and finish
 - `familiar run --wav audio.wav`: transcribes with Hex and continues into the
@@ -37,6 +39,9 @@ about to do, and only acts with your approval.
   inspect the environment, config, and action previews/risk tiers
 - a deterministic policy engine in `crates/core`, tested with `proptest` over
   random event sequences and snapshots for previews and tool schema
+- `familiar-desktop` executor: `observe`, `open_app`, `focus_window`, `type_text`,
+  `key_press`, `click`, `delete_file` (moves to Trash), and `run_command` only for
+  programs in `desktop.allowed_commands`; tokens are re-verified and single-use
 
 ## Status
 
@@ -46,7 +51,8 @@ about to do, and only acts with your approval.
 | OpenAI-compatible agent + terminal confirmation (dry-run) | done |
 | Hex `/streams` client + WAV transcription | done |
 | Live microphone capture, incremental SSE, `listen` | done |
-| Global hotkey / push-to-talk, action executor with allowlist, HUD in Quickshell, TTS | next |
+| Desktop executor with allowlist and token re-verification | done (opt-in with `dry_run = false`) |
+| Global hotkey / push-to-talk, HUD in Quickshell, TTS | next |
 
 ## Requirements
 
@@ -88,11 +94,18 @@ api_key_env = "DEEPSEEK_API_KEY"
 
 [approvals]
 ttl_ms = 30000
+
+[desktop]
+dry_run = true
+allowed_commands = []
 ```
 
 `hex.data_dir` is the folder that contains Hex's `local-api.json`; omit it to
 use `$XDG_DATA_HOME/hex` or `~/.local/share/hex`. `agent.base_url` can point to
 any OpenAI-compatible provider and `agent.model` is passed through as-is.
+`desktop.dry_run` defaults to `true`; set it to `false` to execute confirmed
+actions. `desktop.allowed_commands` is the allowlist for `run_command`
+(`program` is matched exactly; empty means no shell commands).
 
 Check what familiar resolved:
 
@@ -121,6 +134,7 @@ only need the running Hex app.
 
 ```text
 crates/core     Sesión pura: estados, eventos, efectos, riesgo y aprobaciones (sin IO)
+crates/desktop  Ejecutor Linux/Hyprland: gtk-launch, hyprctl, wtype, gio trash, ydotool
 crates/familiar CLI, config, cliente de Hex (/streams + SSE + WAV), agente y audio
 ```
 
@@ -150,11 +164,12 @@ the Rust 1.88 MSRV, pins actions by SHA, and runs tests with nextest timeouts.
 
 ## Known limits
 
-- `Execute` is still a dry-run; the desktop executor and allowlist come next
+- `desktop.dry_run` defaults to `true`; real execution is opt-in
+- `send_message` has no adapter yet; `click` needs `ydotool` (not installed here)
 - push-to-talk is currently a foreground `familiar listen`; the global hotkey
   and Quickshell HUD are next
-- Wayland input/capture on Hyprland will use `hyprctl`, `grim`/portal, `wtype`,
-  and ydotool-style virtual input once the executor exists
+- screen observation uses `hyprctl` active-window metadata; screenshot capture
+  and OCR/vision are not wired yet
 - no action replay yet: `SessionMachine::snapshot` drops pending approvals
 
 ## Contributing

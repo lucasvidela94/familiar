@@ -3,14 +3,16 @@ use crate::clock;
 use crate::config::Config;
 use crate::error::AppError;
 use crate::hex::client::HexClient;
-use familiar_core::{Effect, Event, RiskTier, SessionMachine, TurnId, preview};
+use familiar_core::{Effect, Event, RiskTier, SessionMachine, TurnId};
+use familiar_desktop::{Desktop, DesktopConfig, Outcome};
 use std::io::{BufRead, Write};
 use std::path::Path;
 
 pub fn run(prompt: &str, input: &mut dyn BufRead, output: &mut dyn Write) -> Result<(), AppError> {
     let config = load_config()?;
     let agent = AgentClient::from_config(&config.agent)?;
-    run_with_agent(prompt, &agent, input, output)
+    let desktop = Desktop::new(config.desktop);
+    run_with_agent_and_desktop(prompt, &agent, &desktop, input, output)
 }
 
 pub fn run_wav(
@@ -26,7 +28,8 @@ pub fn run_wav(
     }
     writeln!(output, "transcripción: {text}")?;
     let agent = AgentClient::from_config(&config.agent)?;
-    run_with_agent(text, &agent, input, output)
+    let desktop = Desktop::new(config.desktop);
+    run_with_agent_and_desktop(text, &agent, &desktop, input, output)
 }
 
 pub fn transcribe(path: &Path, output: &mut dyn Write) -> Result<(), AppError> {
@@ -47,6 +50,17 @@ pub fn run_with_agent(
     input: &mut dyn BufRead,
     output: &mut dyn Write,
 ) -> Result<(), AppError> {
+    let desktop = Desktop::new(DesktopConfig::default());
+    run_with_agent_and_desktop(prompt, agent, &desktop, input, output)
+}
+
+pub fn run_with_agent_and_desktop(
+    prompt: &str,
+    agent: &AgentClient,
+    desktop: &Desktop,
+    input: &mut dyn BufRead,
+    output: &mut dyn Write,
+) -> Result<(), AppError> {
     let mut machine = SessionMachine::new();
     let effects = machine.apply(Event::SubmitText {
         text: prompt.to_owned(),
@@ -58,7 +72,7 @@ pub fn run_with_agent(
         action,
         now_ms: clock::now_ms(),
     });
-    process_effects(&mut machine, effects, input, output)
+    process_effects(&mut machine, effects, desktop, input, output)
 }
 
 fn request_turn(effects: &[Effect]) -> Result<TurnId, AppError> {
@@ -74,6 +88,7 @@ fn request_turn(effects: &[Effect]) -> Result<TurnId, AppError> {
 fn process_effects(
     machine: &mut SessionMachine,
     effects: Vec<Effect>,
+    desktop: &Desktop,
     input: &mut dyn BufRead,
     output: &mut dyn Write,
 ) -> Result<(), AppError> {
@@ -98,7 +113,7 @@ fn process_effects(
                     Choice::Cancel => Event::Cancel,
                 };
                 let next = machine.apply(event);
-                process_effects(machine, next, input, output)?;
+                process_effects(machine, next, desktop, input, output)?;
                 return Ok(());
             }
             Effect::Execute {
@@ -110,9 +125,17 @@ fn process_effects(
                     familiar_core::Authorization::Policy => "política",
                     familiar_core::Authorization::User(_) => "usuario",
                 };
-                writeln!(output, "dry-run [{}]: {}", who, preview(&action))?;
+                let outcome = desktop.execute(turn, &action, &authorization, clock::now_ms())?;
+                match outcome {
+                    Outcome::DryRun { summary } => {
+                        writeln!(output, "dry-run [{who}]: {summary}")?;
+                    }
+                    Outcome::Completed { summary } => {
+                        writeln!(output, "ok: {summary}")?;
+                    }
+                }
                 let next = machine.apply(Event::ActionFinished { turn });
-                process_effects(machine, next, input, output)?;
+                process_effects(machine, next, desktop, input, output)?;
                 return Ok(());
             }
             Effect::Rejected { .. } => {
