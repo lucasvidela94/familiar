@@ -1,0 +1,52 @@
+# familiar
+
+Compañero de voz personal, local-first, para Linux/Hyprland (Omarchy). Reutiliza el STT local de [Hex](https://github.com/anomalyco/hex) vía su API local `/streams`, pide un plan a un modelo barato OpenAI-compatible y ejecuta acciones con confirmación explícita y preview.
+
+Es personal y no comercial. No hay backend propio ni telemetría.
+
+## Estado
+
+Scaffold inicial más el núcleo puro y los primeros adapters:
+
+- `crates/core`: máquina de estados de sesión, política de riesgo determinística, aprobaciones ligadas a hash y previews. Sin IO.
+- `crates/familiar`: CLI (`doctor`, `config`, `preview`), configuración TOML, discovery de Hex (`local-api.json`) y decoder SSE tipado con tests.
+- Pendiente (siguientes slices): cliente HTTP/SSE de `/streams`, captura de audio, cliente del agente, HUD en Quickshell, TTS y ejecutor de acciones.
+
+## Stack
+
+- Rust 2024, workspace de Cargo, MSRV 1.88 (lo exige el árbol de dependencias).
+- Núcleo sin dependencias de IO; adapters en `crates/familiar`.
+- Para la UI: plugin QML del shell de Omarchy/Quickshell (overlay `WlrLayer.Overlay`, sin robar foco) hablando por socket Unix; bandeja opcional con `ksni`; hotkey vía binding de Hyprland a la CLI. Sin Electron ni Tauri.
+- Audio más adelante con `cpal` solo si Hex `/streams` exige que el cliente mande los chunks.
+- TTS diferido; la salida por defecto es texto en el HUD.
+- `just check` corre `cargo deny check` y `cargo audit` por regla del proyecto; `deny` ya consulta RustSec, ver `docs/adr/0001-stack-and-modules.md`.
+
+## Uso
+
+```sh
+cargo run -p familiar -- doctor
+cargo run -p familiar -- config
+cargo run -p familiar -- preview '{"kind":"open_app","app":"Firefox"}'
+```
+
+`preview` también puede recibir un JSON de `Action` y muestra preview, tier de riesgo e id canónico.
+
+## Verificación
+
+```sh
+just check
+just check-all
+```
+
+`just check` incluye el límite de 300 líneas por archivo `.rs` (`scripts/check-lines.sh`), formato, clippy con warnings como errores, tests, `cargo deny check` y `cargo audit`. `clippy.toml` además limita funciones a 80 líneas y adopta las reglas de linter de Hex (tests, `disallowed-methods`, timeout de nextest en `.config/nextest.toml`, CI con acciones pinneadas por SHA). Ver `docs/adr/0003-hex-tooling.md`.
+
+## Estructura
+
+```text
+crates/core/    máquina de estados, policy, approvals, preview
+crates/familiar/   CLI, config, adapter Hex (discovery + SSE)
+docs/           arquitectura, UX y ADRs
+scripts/        check-lines.sh
+```
+
+Leer `AGENTS.md` antes de modificar código y `docs/architecture.md` para el mapa de módulos e invariantes.

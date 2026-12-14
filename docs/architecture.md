@@ -1,0 +1,132 @@
+# Arquitectura
+
+## Objetivo
+
+Un compañero de voz para el escritorio personal: el usuario habla o escribe, Hex transcribe localmente, un agente barato propone una acción, el sistema muestra un preview y solo ejecuta lo aprobado. Todo corre en la máquina del usuario; el audio crudo y los frames de pantalla no se persisten.
+
+## Lenguaje de diseño
+
+Usamos el vocabulario de codebase-design:
+
+- **Módulo**: cualquier cosa con interfaz e implementación.
+- **Interfaz**: todo lo que un llamador necesita saber (tipos, invariantes, orden, errores, performance).
+- **Seam**: lugar donde vive una interfaz y se puede cambiar el comportamiento sin editarlo.
+- **Adapter**: implementación concreta que satisface una interfaz en un seam.
+- **Deep module**: mucha conducta detrás de una interfaz chica.
+- **Leverage / Locality**: lo que ganan llamadores y mantenedores.
+
+## Mapa de módulos
+
+```text
+crates/core                 módulo profundo, puro, sin IO
+  action.rs                 Action, ActionId (SHA-256 canónico), TurnId
+  policy.rs                 RiskTier, tier(&Action), ApprovalToken, Authorization
+  preview.rs                copy determinístico del preview
+  machine/                  SessionMachine: State, Event, Effect
+    types.rs                tipos serializables
+    apply.rs                transiciones de plan/confirmación/rechazo
+    control.rs              cancel/pause/resume/action/tick
+
+crates/familiar                adapters y entrada
+  cli.rs                    clap + comandos doctor/config/preview
+  config.rs                 TOML, defaults, parse estricto
+  error.rs                  errores de la lib (thiserror)
+  hex/discovery.rs          lectura de local-api.json, token redactado
+  hex/sse.rs                decoder SSE incremental -> StreamEvent
+
+Docs: docs/architecture.md, docs/ux-spec.md, docs/adr/
+```
+
+### Por qué dos crates
+
+`core` es el único borde que importa hoy: estado y decisión sin IO. `pilot` agrupa adapters con un solo consumidor; `hex`, `agent`, `audio` y `ui` se separan recién cuando tengan segundo consumidor o cuando sus tests lo justifiquen. Ver ADR 0001.
+
+## Interfaz de `core`
+
+### `ActionId`
+
+`ActionId::of(&Action) -> Result<ActionId, ActionError>` serializa la acción tipada con `serde_json` (structs ordenados, sin mapas) y aplica SHA-256. El id no depende de campos del LLM ni del orden de un `HashMap`. `Display` es hex.
+
+### `RiskTier`
+
+`tier(&Action) -> RiskTier` es una función pura y exhaustiva:
+
+| Tier | Acciones | Autorización |
+| --- | --- | --- |
+| `ReadOnly` | `Observe` | `Authorization::Policy`, se loguea |
+| `Reversible` | `OpenApp`, `FocusWindow`, `TypeText`, `Click`, `KeyPress` | aprobación del usuario, un solo uso |
+| `HighImpact` | `SendMessage`, `DeleteFile`, `RunCommand` | aprobación del usuario, un solo uso, copy con consecuencia |
+
+### `SessionMachine`
+
+`SessionMachine::apply(Event) -> Vec<Effect>` es la interfaz principal. Es pura salvo por mutar su propio estado y sus invariantes son:
+
+1. **Época por turno**: todo `Effect` lleva `TurnId`; eventos de un turno cancelado no producen efectos.
+2. **Tiempo como dato**: `PlanReady`, `Confirm`, `Resume` y `Tick` traen `now_ms`. No hay trait `Clock`.
+3. **Aprobación ligada a la acción**: `Effect::Execute` con `Authorization::User(token)` requiere `token.action_id == ActionId::of(&action)`, mismo `turn`, `issued_at_ms <= expires_at_ms`, y un `RequestConfirmation` previo con `(turn, action_id, expires_at_ms)`.
+4. **Un solo uso**: cada token aparece una sola vez en la traza; confirmar dos veces no ejecuta dos veces.
+5. **Expiración**: si `now_ms > expires_at_ms` no se ejecuta; se emite `ConfirmationExpired`.
+6. **Pausa**: `Pause` conserva la acción pendiente y su vencimiento; `Resume` restaura el estado o expira si ya venció.
+7. **Reinicio seguro**: `snapshot()` no conserva aprobaciones pendientes; `restore()` arranca en `Idle` si había una confirmación en curso.
+8. **Barge-in**: `Cancel`/`BargeIn` emiten `CancelWork { turn }` y devuelven a `Idle`; los adapters deben cancelar LLM/TTS/tools en vuelo y descartar eventos viejos.
+
+Estas propiedades se testean con `proptest` en `crates/core/tests/invariants.rs` y casos concretos en `machine_confirm.rs` y `machine_lifecycle.rs`.
+
+## Flujo end-to-end planeado
+
+```text
+micrófono / texto
+   │
+   ▼
+Hex local API: POST /streams + chunks 16 kHz mono + SSE
+   │  partial / segment / final
+   ▼
+pilot: TurnId + TranscriptFinal
+   │  Effect::RequestPlan
+   ▼
+agente OpenAI-compatible (DeepSeek Flash 1214 u otro configurado)
+   │  Action tipada
+   ▼
+core: PlanReady -> tier -> RequestConfirmation (si aplica)
+   │  Confirm / Reject / BargeIn / Pause
+   ▼
+ejecutor de acciones (adapter por plataforma) + preview en HUD
+   │
+   ▼
+audit log JSONL + HUD / TTS opcional
+```
+
+### Integración Hex
+
+- `Discovery::load_default()` lee `$XDG_DATA_HOME/hex/local-api.json` (o `~/.local/share/hex/local-api.json`) con `port`, `token`, `apiVersion` y `pid` opcional. El token se redacta en `Debug`.
+- Autenticación: `Authorization: Bearer <token>`; en `/streams/{id}/...` además `X-Hex-Stream-Token`.
+- `SseDecoder` parsea `data:` y comentarios `: keep-alive`, tolera CRLF y cortes de chunk en cualquier byte; los eventos son `StreamEvent::{Ready, Partial, Segment, Final, Error, Cancelled}` según `docs/streams.md` de Hex.
+- Próximo slice: cliente HTTP/SSE con `reqwest` + runtime tokio, más un WAV fijo para un slice determinístico sin micrófono.
+
+### Agente
+
+- Un solo adapter inicial: HTTP OpenAI-compatible (`base_url`, `model`, `api_key_env` en TOML). El modelo se elige por config; no se hardcodea proveedor ni clave.
+- El LLM no decide el tier ni el hash; solo propone una `Action` tipada que `core` valida.
+- Los outputs de copy y tool schema se cubren con `insta`.
+
+### UI, tray, audio y hotkeys (diferidos)
+
+- **HUD**: plugin QML del shell de Omarchy (Quickshell) con `PanelWindow` en `WlrLayer.Overlay` y `keyboardFocus: None`, conectado al daemon Rust por socket Unix JSON-lines. No usamos `eframe`/Tauri/Electron: el shell ya provee overlay, temas y bandeja.
+- **Tray**: opcional con `ksni` (StatusNotifierItem) o el propio plugin; en Omarchy alcanza con el shell.
+- **Hotkey**: binding de Hyprland a `familiar toggle`, que habla con el socket Unix. No agregamos librería de hotkeys globales.
+- **Audio**: `cpal` recién cuando se verifique que `/streams` exige chunks del cliente; si Hex puede usar su propio micrófono, se evita el segundo cliente ALSA/PipeWire.
+- **TTS**: diferido; salida por defecto texto en el HUD. Después, local (Piper/Kokoro) o cloud opt-in, con barge-in que cancele media y lógica.
+
+## Seguridad y privacidad
+
+- Todo lo que el agente ve es input no confiable (prompt injection). Las defensas fuertes viven en código: policy de tiers, allowlist/denylist, aprobación ligada a argumentos, límites de alcance.
+- El preview muestra acción, objetivo y consecuencia en lenguaje humano; nunca JSON crudo.
+- Audio y frames de pantalla efímeros; historial y audit log explícitos y borrables.
+- Permisos pedidos uno por vez con explicación y estado visible.
+
+## Estrategia de tests
+
+- `proptest`: parser SSE con cortes arbitrarios; invariantes de la máquina con secuencias aleatorias de eventos.
+- `insta`: snapshots de `ActionPreview` (y próximamente del tool schema del agente).
+- Unitarios por transición concreta: confirmación, expiración, pausa, barge-in, rechazo, reinicio.
+- La interfaz de `core` es la superficie de test: no se testea su implementación interna.

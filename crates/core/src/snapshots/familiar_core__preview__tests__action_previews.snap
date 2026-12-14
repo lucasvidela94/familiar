@@ -1,0 +1,16 @@
+---
+source: crates/core/src/preview.rs
+expression: rendered
+---
+[
+    "Mirar Nautilus",
+    "Mirar la pantalla",
+    "Abrir Firefox",
+    "Enfocar la ventana «Notas»",
+    "Escribir «hola»",
+    "Hacer clic en (10, -20)",
+    "Presionar Control+S",
+    "Enviar un mensaje a Ana: «llego tarde»",
+    "Borrar /tmp/borrador.txt (no se puede deshacer)",
+    "Ejecutar el comando ls -la /tmp",
+]
