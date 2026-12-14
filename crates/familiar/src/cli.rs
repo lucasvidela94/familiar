@@ -5,7 +5,7 @@ use crate::session;
 use clap::{Parser, Subcommand};
 use familiar_core::{Action, ActionId, RiskTier, preview, tier};
 use std::io::{BufRead, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 #[derive(Debug, Parser)]
 #[command(
@@ -22,8 +22,17 @@ pub struct Cli {
 pub enum Command {
     Doctor,
     Config,
-    Preview { action: String },
-    Run { text: String },
+    Preview {
+        action: String,
+    },
+    Run {
+        text: Option<String>,
+        #[arg(long, value_name = "ARCHIVO")]
+        wav: Option<PathBuf>,
+    },
+    Transcribe {
+        wav: PathBuf,
+    },
 }
 
 pub fn run_with_io(
@@ -35,7 +44,16 @@ pub fn run_with_io(
         Command::Doctor => output.write_all(doctor()?.as_bytes())?,
         Command::Config => output.write_all(show_config()?.as_bytes())?,
         Command::Preview { action } => output.write_all(show_preview(&action)?.as_bytes())?,
-        Command::Run { text } => session::run(&text, input, output)?,
+        Command::Run { text, wav } => match (text, wav) {
+            (Some(text), None) => session::run(&text, input, output)?,
+            (None, Some(wav)) => session::run_wav(&wav, input, output)?,
+            _ => {
+                return Err(AppError::Protocol(
+                    "usá familiar run \"texto\" o familiar run --wav archivo.wav".to_owned(),
+                ));
+            }
+        },
+        Command::Transcribe { wav } => session::transcribe(&wav, output)?,
     }
     Ok(())
 }

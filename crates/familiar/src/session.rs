@@ -2,14 +2,43 @@ use crate::agent::AgentClient;
 use crate::clock;
 use crate::config::Config;
 use crate::error::AppError;
+use crate::hex::client::HexClient;
 use familiar_core::{Effect, Event, RiskTier, SessionMachine, TurnId, preview};
 use std::io::{BufRead, Write};
+use std::path::Path;
 
 pub fn run(prompt: &str, input: &mut dyn BufRead, output: &mut dyn Write) -> Result<(), AppError> {
-    let config_path = Config::default_path()?;
-    let config = Config::load_or_default(&config_path)?;
+    let config = load_config()?;
     let agent = AgentClient::from_config(&config.agent)?;
     run_with_agent(prompt, &agent, input, output)
+}
+
+pub fn run_wav(
+    path: &Path,
+    input: &mut dyn BufRead,
+    output: &mut dyn Write,
+) -> Result<(), AppError> {
+    let config = load_config()?;
+    let transcript = HexClient::from_config(&config.hex)?.transcribe_wav(path)?;
+    let text = transcript.text.trim();
+    if text.is_empty() {
+        return Err(AppError::Protocol("Hex no transcribió texto".to_owned()));
+    }
+    writeln!(output, "transcripción: {text}")?;
+    let agent = AgentClient::from_config(&config.agent)?;
+    run_with_agent(text, &agent, input, output)
+}
+
+pub fn transcribe(path: &Path, output: &mut dyn Write) -> Result<(), AppError> {
+    let config = load_config()?;
+    let transcript = HexClient::from_config(&config.hex)?.transcribe_wav(path)?;
+    writeln!(output, "{}", transcript.text.trim())?;
+    Ok(())
+}
+
+fn load_config() -> Result<Config, AppError> {
+    let config_path = Config::default_path()?;
+    Ok(Config::load_or_default(&config_path)?)
 }
 
 pub fn run_with_agent(

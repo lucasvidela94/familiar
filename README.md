@@ -9,8 +9,8 @@ Es personal y no comercial. No hay backend propio ni telemetría.
 Scaffold inicial más el núcleo puro y los primeros adapters:
 
 - `crates/core`: máquina de estados de sesión, política de riesgo determinística, aprobaciones ligadas a hash y previews. Sin IO.
-- `crates/familiar`: CLI (`doctor`, `config`, `preview`, `run`), configuración TOML, discovery de Hex (`local-api.json`), decoder SSE tipado y cliente del agente OpenAI-compatible con preview/confirmación en terminal (dry-run).
-- Pendiente (siguientes slices): cliente HTTP/SSE real de `/streams` con WAV, captura de audio, ejecutor de acciones con allowlist, HUD en Quickshell y TTS.
+- `crates/familiar`: CLI (`doctor`, `config`, `preview`, `run`, `transcribe`), configuración TOML, discovery de Hex (`local-api.json`), cliente real de Hex `/streams` (create/audio/events/finish) con entrada WAV, decoder SSE tipado y cliente del agente OpenAI-compatible con preview/confirmación en terminal (dry-run).
+- Pendiente (siguientes slices): captura de audio en vivo, ejecutor de acciones con allowlist, HUD en Quickshell y TTS.
 
 ## Stack
 
@@ -28,9 +28,11 @@ cargo run -p familiar -- doctor
 cargo run -p familiar -- config
 cargo run -p familiar -- preview '{"kind":"open_app","app":"Firefox"}'
 cargo run -p familiar -- run "abrí Firefox"
+cargo run -p familiar -- transcribe /tmp/audio.wav
+cargo run -p familiar -- run --wav /tmp/audio.wav
 ```
 
-`run` necesita una API key en la variable de entorno configurada (`DEEPSEEK_API_KEY` por defecto) y un endpoint OpenAI-compatible en `~/.config/familiar/config.toml`. Muestra preview y confirmación `[s]/[n]/[c]`; por ahora la ejecución es dry-run.
+`run` necesita una API key en la variable de entorno configurada (`DEEPSEEK_API_KEY` por defecto) y un endpoint OpenAI-compatible en `~/.config/familiar/config.toml`. Muestra preview y confirmación `[s]/[n]/[c]`; por ahora la ejecución es dry-run. `transcribe` y `run --wav` usan Hex local mediante `/streams`; el WAV debe ser mono a 16 kHz PCM 16/float 32 (por ejemplo `ffmpeg -i entrada -ar 16000 -ac 1 -c:a pcm_s16le salida.wav`).
 
 `preview` también puede recibir un JSON de `Action` y muestra preview, tier de riesgo e id canónico.
 

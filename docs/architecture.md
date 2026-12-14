@@ -33,6 +33,8 @@ crates/familiar                adapters y entrada
   error.rs                  errores de la lib (thiserror)
   hex/discovery.rs          lectura de local-api.json, token redactado
   hex/sse.rs                decoder SSE incremental -> StreamEvent
+  hex/client.rs             cliente HTTP/SSE de /streams (create/audio/events/finish)
+  hex/wav.rs                lectura WAV (hound) y encoding f32le
   agent/schema.rs           SYSTEM_PROMPT + JSON Schema de Action
   agent/client.rs           cliente ureq OpenAI-compatible (tool propose_action)
   session.rs                lazo texto -> agente -> Event -> preview/confirmación
@@ -105,7 +107,7 @@ audit log JSONL + HUD / TTS opcional
 - `Discovery::load_default()` lee `$XDG_DATA_HOME/hex/local-api.json` (o `~/.local/share/hex/local-api.json`) con `port`, `token`, `apiVersion` y `pid` opcional. El token se redacta en `Debug`.
 - Autenticación: `Authorization: Bearer <token>`; en `/streams/{id}/...` además `X-Hex-Stream-Token`.
 - `SseDecoder` parsea `data:` y comentarios `: keep-alive`, tolera CRLF y cortes de chunk en cualquier byte; los eventos son `StreamEvent::{Ready, Partial, Segment, Final, Error, Cancelled}` según `docs/streams.md` de Hex.
-- Próximo slice: cliente HTTP/SSE con `reqwest` + runtime tokio, más un WAV fijo para un slice determinístico sin micrófono.
+- Implementado: `HexClient` síncrono con `ureq` y WAV mono 16 kHz; `transcribe` y `run --wav` usan el Hex real. Próximo: lector SSE incremental mientras se envía audio (micrófono), luego ejecutor de acciones.
 
 ### Agente
 

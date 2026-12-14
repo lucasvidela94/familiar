@@ -1,5 +1,6 @@
 use crate::agent::AgentError;
 use crate::config::ConfigError;
+use crate::hex::client::HexError;
 use familiar_core::ActionError;
 use thiserror::Error;
 
@@ -13,6 +14,8 @@ pub enum AppError {
     Action(#[from] ActionError),
     #[error("serialización de configuración: {0}")]
     ConfigSerialize(#[from] toml::ser::Error),
+    #[error("Hex: {0}")]
+    Hex(#[from] HexError),
     #[error("agente: {0}")]
     Agent(#[from] AgentError),
     #[error("entrada/salida: {0}")]
