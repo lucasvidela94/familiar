@@ -11,6 +11,7 @@ pub mod config;
 pub mod error;
 pub mod hex;
 pub mod listen;
+pub mod live;
 pub mod session;
 
 pub use error::AppError;

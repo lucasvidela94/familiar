@@ -52,7 +52,7 @@ about to do, and only acts with your approval.
 | Hex `/streams` client + WAV transcription | done |
 | Live microphone capture, incremental SSE, `listen` | done |
 | Desktop executor with allowlist and token re-verification | done (opt-in with `dry_run = false`) |
-| Global hotkey / push-to-talk, HUD in Quickshell, TTS | next |
+| Global hotkey / push-to-talk, cross-platform HUD (eframe/egui), TTS | next |
 
 ## Requirements
 
@@ -167,7 +167,7 @@ the Rust 1.88 MSRV, pins actions by SHA, and runs tests with nextest timeouts.
 - `desktop.dry_run` defaults to `true`; real execution is opt-in
 - `send_message` has no adapter yet; `click` needs `ydotool` (not installed here)
 - push-to-talk is currently a foreground `familiar listen`; the global hotkey
-  and Quickshell HUD are next
+  and cross-platform HUD are next
 - screen observation uses `hyprctl` active-window metadata; screenshot capture
   and OCR/vision are not wired yet
 - no action replay yet: `SessionMachine::snapshot` drops pending approvals

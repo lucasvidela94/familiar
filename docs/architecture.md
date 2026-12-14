@@ -124,10 +124,10 @@ audit log JSONL + HUD / TTS opcional
 
 ### UI, tray, audio y hotkeys (diferidos)
 
-- **HUD**: plugin QML del shell de Omarchy (Quickshell) con `PanelWindow` en `WlrLayer.Overlay` y `keyboardFocus: None`, conectado al daemon Rust por socket Unix JSON-lines. No usamos `eframe`/Tauri/Electron: el shell ya provee overlay, temas y bandeja.
-- **Tray**: opcional con `ksni` (StatusNotifierItem) o el propio plugin; en Omarchy alcanza con el shell.
-- **Hotkey**: binding de Hyprland a `familiar toggle`, que habla con el socket Unix. No agregamos librería de hotkeys globales.
-- **Audio**: `cpal` recién cuando se verifique que `/streams` exige chunks del cliente; si Hex puede usar su propio micrófono, se evita el segundo cliente ALSA/PipeWire.
+- **HUD**: app Rust nativa con `eframe`/`egui` para Windows, macOS y Linux, sin Electron/Tauri/webview ni QML de Quickshell (ADR 0008). El HUD solo dibuja `State`/`Effect`s y emite `Event`s; la lógica vive en `core`.
+- **Tray**: `tray-icon` multiplataforma detrás de un adapter chico.
+- **Hotkeys/PTT**: seam de plataforma: Windows (`RegisterHotKey`/hook), macOS (Carbon/`CGEventTap`), Linux X11 (`global-hotkey`/XRecord), Linux Wayland (portal GlobalShortcuts o binding del compositor llamando a la CLI). Hyprland es un adapter Linux, no el centro de la UI.
+- **Audio**: `cpal` multiplataforma (ya implementado para Linux; el mismo módulo sirve en Windows/macOS con adapters de formato/dispositivo si hace falta).
 - **TTS**: diferido; salida por defecto texto en el HUD. Después, local (Piper/Kokoro) o cloud opt-in, con barge-in que cancele media y lógica.
 
 ## Ejecutor de escritorio
