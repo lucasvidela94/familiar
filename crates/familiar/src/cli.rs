@@ -1,8 +1,10 @@
 use crate::AppError;
 use crate::config::Config;
 use crate::hex::discovery::Discovery;
+use crate::session;
 use clap::{Parser, Subcommand};
 use familiar_core::{Action, ActionId, RiskTier, preview, tier};
+use std::io::{BufRead, Write};
 use std::path::Path;
 
 #[derive(Debug, Parser)]
@@ -21,14 +23,21 @@ pub enum Command {
     Doctor,
     Config,
     Preview { action: String },
+    Run { text: String },
 }
 
-pub fn run(cli: Cli) -> Result<String, AppError> {
+pub fn run_with_io(
+    cli: Cli,
+    input: &mut dyn BufRead,
+    output: &mut dyn Write,
+) -> Result<(), AppError> {
     match cli.command {
-        Command::Doctor => doctor(),
-        Command::Config => show_config(),
-        Command::Preview { action } => show_preview(&action),
+        Command::Doctor => output.write_all(doctor()?.as_bytes())?,
+        Command::Config => output.write_all(show_config()?.as_bytes())?,
+        Command::Preview { action } => output.write_all(show_preview(&action)?.as_bytes())?,
+        Command::Run { text } => session::run(&text, input, output)?,
     }
+    Ok(())
 }
 
 fn doctor() -> Result<String, AppError> {

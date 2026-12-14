@@ -33,6 +33,10 @@ crates/familiar                adapters y entrada
   error.rs                  errores de la lib (thiserror)
   hex/discovery.rs          lectura de local-api.json, token redactado
   hex/sse.rs                decoder SSE incremental -> StreamEvent
+  agent/schema.rs           SYSTEM_PROMPT + JSON Schema de Action
+  agent/client.rs           cliente ureq OpenAI-compatible (tool propose_action)
+  session.rs                lazo texto -> agente -> Event -> preview/confirmación
+  clock.rs                  borde único de reloj del binario (now_ms)
 
 Docs: docs/architecture.md, docs/ux-spec.md, docs/adr/
 ```

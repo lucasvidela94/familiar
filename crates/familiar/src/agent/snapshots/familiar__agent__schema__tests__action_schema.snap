@@ -1,0 +1,170 @@
+---
+source: crates/familiar/src/agent/schema.rs
+expression: action_schema()
+---
+Object {
+    "oneOf": Array [
+        Object {
+            "additionalProperties": Bool(false),
+            "properties": Object {
+                "app": Object {
+                    "type": Array [
+                        String("string"),
+                        String("null"),
+                    ],
+                },
+                "kind": Object {
+                    "const": String("observe"),
+                },
+            },
+            "required": Array [
+                String("kind"),
+            ],
+            "type": String("object"),
+        },
+        Object {
+            "additionalProperties": Bool(false),
+            "properties": Object {
+                "app": Object {
+                    "type": String("string"),
+                },
+                "kind": Object {
+                    "const": String("open_app"),
+                },
+            },
+            "required": Array [
+                String("kind"),
+                String("app"),
+            ],
+            "type": String("object"),
+        },
+        Object {
+            "additionalProperties": Bool(false),
+            "properties": Object {
+                "kind": Object {
+                    "const": String("focus_window"),
+                },
+                "title": Object {
+                    "type": String("string"),
+                },
+            },
+            "required": Array [
+                String("kind"),
+                String("title"),
+            ],
+            "type": String("object"),
+        },
+        Object {
+            "additionalProperties": Bool(false),
+            "properties": Object {
+                "kind": Object {
+                    "const": String("type_text"),
+                },
+                "text": Object {
+                    "type": String("string"),
+                },
+            },
+            "required": Array [
+                String("kind"),
+                String("text"),
+            ],
+            "type": String("object"),
+        },
+        Object {
+            "additionalProperties": Bool(false),
+            "properties": Object {
+                "kind": Object {
+                    "const": String("click"),
+                },
+                "x": Object {
+                    "type": String("integer"),
+                },
+                "y": Object {
+                    "type": String("integer"),
+                },
+            },
+            "required": Array [
+                String("kind"),
+                String("x"),
+                String("y"),
+            ],
+            "type": String("object"),
+        },
+        Object {
+            "additionalProperties": Bool(false),
+            "properties": Object {
+                "key": Object {
+                    "type": String("string"),
+                },
+                "kind": Object {
+                    "const": String("key_press"),
+                },
+            },
+            "required": Array [
+                String("kind"),
+                String("key"),
+            ],
+            "type": String("object"),
+        },
+        Object {
+            "additionalProperties": Bool(false),
+            "properties": Object {
+                "body": Object {
+                    "type": String("string"),
+                },
+                "kind": Object {
+                    "const": String("send_message"),
+                },
+                "recipient": Object {
+                    "type": String("string"),
+                },
+            },
+            "required": Array [
+                String("kind"),
+                String("recipient"),
+                String("body"),
+            ],
+            "type": String("object"),
+        },
+        Object {
+            "additionalProperties": Bool(false),
+            "properties": Object {
+                "kind": Object {
+                    "const": String("delete_file"),
+                },
+                "path": Object {
+                    "type": String("string"),
+                },
+            },
+            "required": Array [
+                String("kind"),
+                String("path"),
+            ],
+            "type": String("object"),
+        },
+        Object {
+            "additionalProperties": Bool(false),
+            "properties": Object {
+                "args": Object {
+                    "items": Object {
+                        "type": String("string"),
+                    },
+                    "type": String("array"),
+                },
+                "kind": Object {
+                    "const": String("run_command"),
+                },
+                "program": Object {
+                    "type": String("string"),
+                },
+            },
+            "required": Array [
+                String("kind"),
+                String("program"),
+                String("args"),
+            ],
+            "type": String("object"),
+        },
+    ],
+    "type": String("object"),
+}

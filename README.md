@@ -9,8 +9,8 @@ Es personal y no comercial. No hay backend propio ni telemetría.
 Scaffold inicial más el núcleo puro y los primeros adapters:
 
 - `crates/core`: máquina de estados de sesión, política de riesgo determinística, aprobaciones ligadas a hash y previews. Sin IO.
-- `crates/familiar`: CLI (`doctor`, `config`, `preview`), configuración TOML, discovery de Hex (`local-api.json`) y decoder SSE tipado con tests.
-- Pendiente (siguientes slices): cliente HTTP/SSE de `/streams`, captura de audio, cliente del agente, HUD en Quickshell, TTS y ejecutor de acciones.
+- `crates/familiar`: CLI (`doctor`, `config`, `preview`, `run`), configuración TOML, discovery de Hex (`local-api.json`), decoder SSE tipado y cliente del agente OpenAI-compatible con preview/confirmación en terminal (dry-run).
+- Pendiente (siguientes slices): cliente HTTP/SSE real de `/streams` con WAV, captura de audio, ejecutor de acciones con allowlist, HUD en Quickshell y TTS.
 
 ## Stack
 
@@ -27,7 +27,10 @@ Scaffold inicial más el núcleo puro y los primeros adapters:
 cargo run -p familiar -- doctor
 cargo run -p familiar -- config
 cargo run -p familiar -- preview '{"kind":"open_app","app":"Firefox"}'
+cargo run -p familiar -- run "abrí Firefox"
 ```
+
+`run` necesita una API key en la variable de entorno configurada (`DEEPSEEK_API_KEY` por defecto) y un endpoint OpenAI-compatible en `~/.config/familiar/config.toml`. Muestra preview y confirmación `[s]/[n]/[c]`; por ahora la ejecución es dry-run.
 
 `preview` también puede recibir un JSON de `Action` y muestra preview, tier de riesgo e id canónico.
 
