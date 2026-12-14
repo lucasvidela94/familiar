@@ -38,6 +38,9 @@ crates/familiar                adapters y entrada
   agent/schema.rs           SYSTEM_PROMPT + JSON Schema de Action
   agent/client.rs           cliente ureq OpenAI-compatible (tool propose_action)
   session.rs                lazo texto -> agente -> Event -> preview/confirmación
+  listen.rs                 audio en vivo -> Hex /streams -> eventos -> agente
+  audio/capture.rs          captura cpal (f32/i16/u16 -> mono)
+  audio/resample.rs         resampler lineal a 16 kHz
   clock.rs                  borde único de reloj del binario (now_ms)
 
 Docs: docs/architecture.md, docs/ux-spec.md, docs/adr/

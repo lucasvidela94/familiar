@@ -36,7 +36,7 @@ pub fn transcribe(path: &Path, output: &mut dyn Write) -> Result<(), AppError> {
     Ok(())
 }
 
-fn load_config() -> Result<Config, AppError> {
+pub(crate) fn load_config() -> Result<Config, AppError> {
     let config_path = Config::default_path()?;
     Ok(Config::load_or_default(&config_path)?)
 }

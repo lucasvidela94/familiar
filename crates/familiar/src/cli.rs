@@ -1,6 +1,7 @@
 use crate::AppError;
 use crate::config::Config;
 use crate::hex::discovery::Discovery;
+use crate::listen;
 use crate::session;
 use clap::{Parser, Subcommand};
 use familiar_core::{Action, ActionId, RiskTier, preview, tier};
@@ -33,6 +34,12 @@ pub enum Command {
     Transcribe {
         wav: PathBuf,
     },
+    Listen {
+        #[arg(long)]
+        seconds: Option<u64>,
+        #[arg(long)]
+        no_agent: bool,
+    },
 }
 
 pub fn run_with_io(
@@ -54,6 +61,9 @@ pub fn run_with_io(
             }
         },
         Command::Transcribe { wav } => session::transcribe(&wav, output)?,
+        Command::Listen { seconds, no_agent } => {
+            listen::run(seconds, no_agent, input, output)?;
+        }
     }
     Ok(())
 }

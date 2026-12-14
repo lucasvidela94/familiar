@@ -4,11 +4,13 @@
 )]
 
 pub mod agent;
+pub mod audio;
 pub mod cli;
 pub mod clock;
 pub mod config;
 pub mod error;
 pub mod hex;
+pub mod listen;
 pub mod session;
 
 pub use error::AppError;
