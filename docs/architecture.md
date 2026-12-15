@@ -128,7 +128,7 @@ audit log JSONL + HUD / TTS opcional
 - **Tray**: `tray-icon` multiplataforma detrás de un adapter chico.
 - **Hotkeys/PTT**: seam de plataforma: Windows (`RegisterHotKey`/hook), macOS (Carbon/`CGEventTap`), Linux X11 (`global-hotkey`/XRecord), Linux Wayland (portal GlobalShortcuts o binding del compositor llamando a la CLI). Hyprland es un adapter Linux, no el centro de la UI.
 - **Audio**: `cpal` multiplataforma (ya implementado para Linux; el mismo módulo sirve en Windows/macOS con adapters de formato/dispositivo si hace falta).
-- **TTS**: diferido; salida por defecto texto en el HUD. Después, local (Piper/Kokoro) o cloud opt-in, con barge-in que cancele media y lógica.
+- **TTS**: implementado en el HUD con Piper local (`tts.rs`): speak asíncrono, voz configurable, player `pw-play`, stop que mata el child en vuelo. El HUD habla preview/confirmación y el resumen final; CLI todavía no habla.
 - **i18n**: crate `familiar-i18n` con `Lang { En, Es }`, `Key` y diccionarios exhaustivos; default inglés, español por `language = "es"` o `FAMILIAR_LANG`. Todo texto de UI/CLI/prompt/summary pasa por `tr`/`trf`; los errores técnicos de bajo nivel siguen en inglés.
 
 ## Ejecutor de escritorio

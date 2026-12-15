@@ -15,5 +15,6 @@ pub mod ipc;
 pub mod listen;
 pub mod live;
 pub mod session;
+pub mod tts;
 
 pub use error::AppError;

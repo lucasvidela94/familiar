@@ -8,6 +8,7 @@ pub(crate) use types::{EngineEvent, HudView, Phase};
 use crate::config::Config;
 use crate::hex::client::HexClient;
 use crate::ipc::{Request, Response};
+use crate::tts::Speaker;
 use familiar_core::{SessionMachine, State};
 use familiar_desktop::Desktop;
 use familiar_i18n::{Key, Lang, tr};
@@ -17,6 +18,7 @@ use std::thread;
 
 struct Engine {
     lang: Lang,
+    speaker: Speaker,
     machine: SessionMachine,
     active: Option<ActiveSession>,
     hex: HexClient,
@@ -36,8 +38,10 @@ pub(crate) fn spawn(
     let lang = Lang::resolve(config.language.as_deref());
     thread::spawn(move || {
         let desktop = Desktop::new(config.desktop.clone(), lang);
+        let speaker = Speaker::new(config.tts.clone());
         let mut engine = Engine {
             lang,
+            speaker,
             machine: SessionMachine::with_lang(lang),
             active: None,
             hex,
@@ -66,6 +70,16 @@ pub(crate) fn dispatch_without_reply(sender: &Sender<EngineEvent>, request: Requ
 
 impl Engine {
     fn handle_request(&mut self, request: &Request) -> Response {
+        if matches!(
+            request,
+            Request::PttStart
+                | Request::PttStop
+                | Request::Confirm
+                | Request::Reject
+                | Request::Cancel
+        ) {
+            self.speaker.stop();
+        }
         match request {
             Request::PttStart => self.start_listening(),
             Request::PttStop => self.stop_listening(),

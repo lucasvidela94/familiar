@@ -36,7 +36,8 @@ about to do, and only acts with your approval.
   chunks to Hex, prints live partials and segments, and stops on Ctrl+C or
   `--seconds N` (`--no-agent` prints the transcript only)
 - `familiar hud`: cross-platform HUD (eframe/egui) with Talk/Stop/Confirm/Reject/Cancel,
-  live partials and the action preview; runs a portable loopback IPC server
+  live partials, the action preview, and optional local Piper TTS with barge-in;
+  runs a portable loopback IPC server
 - `familiar ptt start|stop|toggle`, `familiar confirm|reject|cancel`, `familiar status`:
   control a running HUD over IPC (useful for Wayland compositor bindings)
 - `familiar doctor`, `familiar config`, `familiar preview '<action-json>'`:
@@ -59,7 +60,8 @@ about to do, and only acts with your approval.
 | Live microphone capture, incremental SSE, `listen` | done |
 | Desktop executor with allowlist and token re-verification | done (opt-in with `dry_run = false`) |
 | Cross-platform HUD (eframe/egui), IPC, global hotkey on Win/macOS/X11 | done |
-| Wayland IPC bindings, tray icon, TTS, screenshots/OCR | next |
+| Local Piper TTS with barge-in in the HUD | done (configure a voice) |
+| Wayland IPC bindings, tray icon, screenshots/OCR | next |
 
 ## Requirements
 
@@ -107,6 +109,12 @@ ttl_ms = 30000
 [desktop]
 dry_run = true
 allowed_commands = []
+
+[tts]
+enabled = true
+command = "piper"
+model = "/path/to/voice.onnx"
+player = "pw-play"
 ```
 
 `hex.data_dir` is the folder that contains Hex's `local-api.json`; omit it to
@@ -115,7 +123,8 @@ any OpenAI-compatible provider and `agent.model` is passed through as-is.
 `language` is optional (`en` or `es`; defaults to `en`, or `FAMILIAR_LANG`/`LANG`
 if set). `desktop.dry_run` defaults to `true`; set it to `false` to execute
 confirmed actions. `desktop.allowed_commands` is the allowlist for `run_command`
-(`program` is matched exactly; empty means no shell commands).
+(`program` is matched exactly; empty means no shell commands). For TTS, point
+`tts.model` at a local Piper voice; without a model the speaker is silent.
 
 Check what familiar resolved:
 
@@ -188,7 +197,7 @@ the Rust 1.88 MSRV, pins actions by SHA, and runs tests with nextest timeouts.
   and cross-platform HUD are next
 - screen observation uses `hyprctl` active-window metadata; screenshot capture
   and OCR/vision are not wired yet
-- tray icon integration and TTS are still pending
+- tray icon integration is still pending (TTS is HUD-only for now)
 - low-level error diagnostics are still English; UI/CLI copy is dictionary-based
 - no action replay yet: `SessionMachine::snapshot` drops pending approvals
 

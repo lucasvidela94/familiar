@@ -90,6 +90,7 @@ impl Engine {
         {
             Ok(Outcome::Completed { summary } | Outcome::DryRun { summary }) => {
                 let _ = self.machine.apply(Event::ActionFinished { turn });
+                self.speaker.speak(&summary);
                 self.set_idle(trf(self.lang, Key::OkWith, &[("summary", &summary)]));
                 Ok(summary)
             }

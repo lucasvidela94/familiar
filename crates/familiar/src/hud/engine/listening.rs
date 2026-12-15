@@ -167,6 +167,7 @@ impl Engine {
         for effect in effects {
             match effect {
                 Effect::RequestConfirmation { tier, preview, .. } => {
+                    self.speaker.speak(&preview);
                     self.update(|view| {
                         view.phase = Phase::Confirming;
                         view.preview = Some(preview);

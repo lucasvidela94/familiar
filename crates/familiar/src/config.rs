@@ -1,3 +1,4 @@
+use crate::tts::TtsConfig;
 use familiar_core::APPROVAL_TTL_MS;
 use familiar_desktop::DesktopConfig;
 use serde::{Deserialize, Serialize};
@@ -31,6 +32,7 @@ pub struct Config {
     pub agent: AgentConfig,
     pub approvals: ApprovalsConfig,
     pub desktop: DesktopConfig,
+    pub tts: TtsConfig,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
