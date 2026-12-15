@@ -9,17 +9,17 @@ use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum DiscoveryError {
-    #[error("no se encontró XDG_DATA_HOME ni HOME")]
+    #[error("XDG_DATA_HOME or HOME not found")]
     NoDataDir,
-    #[error("no se pudo leer {path}: {source}")]
+    #[error("could not read {path}: {source}")]
     Read {
         path: PathBuf,
         #[source]
         source: io::Error,
     },
-    #[error("discovery JSON inválido: {0}")]
+    #[error("invalid discovery JSON: {0}")]
     Json(#[from] serde_json::Error),
-    #[error("discovery inválido: {0}")]
+    #[error("invalid discovery: {0}")]
     Invalid(&'static str),
 }
 
@@ -72,13 +72,13 @@ impl Discovery {
 
     pub fn validate(&self) -> Result<(), DiscoveryError> {
         if self.port == 0 {
-            return Err(DiscoveryError::Invalid("el puerto no puede ser cero"));
+            return Err(DiscoveryError::Invalid("port cannot be zero"));
         }
         if self.token.trim().is_empty() {
-            return Err(DiscoveryError::Invalid("el token está vacío"));
+            return Err(DiscoveryError::Invalid("token is empty"));
         }
         if self.api_version.trim().is_empty() {
-            return Err(DiscoveryError::Invalid("apiVersion está vacío"));
+            return Err(DiscoveryError::Invalid("apiVersion is empty"));
         }
         Ok(())
     }

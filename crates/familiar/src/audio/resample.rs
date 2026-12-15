@@ -24,7 +24,7 @@ impl StreamResampler {
         clippy::cast_precision_loss,
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
-        reason = "DSP de audio: posiciones y fracciones acotadas por el buffer en memoria"
+        reason = "audio DSP: positions and fractions bounded by the in-memory buffer"
     )]
     pub fn push(&mut self, samples: &[f32]) -> Vec<f32> {
         self.buffer.extend_from_slice(samples);

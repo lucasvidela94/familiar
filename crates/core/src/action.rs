@@ -5,7 +5,7 @@ use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum ActionError {
-    #[error("no se pudo serializar la acción: {0}")]
+    #[error("could not serialize action: {0}")]
     Encode(#[from] serde_json::Error),
 }
 

@@ -27,7 +27,7 @@ impl Runner for ProcessRunner {
             return Err(DesktopError::Command {
                 program: program.to_owned(),
                 message: format!(
-                    "código {:?}: {}",
+                    "exit code {:?}: {}",
                     output.status.code(),
                     String::from_utf8_lossy(&output.stderr).trim()
                 ),

@@ -1,11 +1,12 @@
 #![allow(
     clippy::unwrap_used,
-    reason = "tests unitarios del adapter de escritorio con runner falso"
+    reason = "desktop adapter unit tests with a fake runner"
 )]
 
 use super::*;
 use crate::runner::{CommandOutput, Runner};
 use familiar_core::{Effect, Event, SessionMachine};
+use familiar_i18n::Lang;
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 
@@ -66,7 +67,7 @@ impl Runner for FakeRunner {
 fn fake_desktop(config: DesktopConfig, desktop_dirs: Vec<PathBuf>) -> (Desktop, FakeRunner) {
     let runner = FakeRunner::default();
     let handle = runner.clone();
-    let desktop = Desktop::with_runner(config, Box::new(runner), desktop_dirs);
+    let desktop = Desktop::with_runner(config, Box::new(runner), desktop_dirs, Lang::En);
     (desktop, handle)
 }
 
@@ -119,7 +120,7 @@ fn dry_run_by_default_does_not_call_runner() {
     assert_eq!(
         outcome,
         Outcome::DryRun {
-            summary: "Mirar la pantalla".to_owned()
+            summary: "Look at the screen".to_owned()
         }
     );
     assert_eq!(runner.calls(), Vec::new());
@@ -141,7 +142,7 @@ fn observe_parses_hyprctl_activewindow() {
         .unwrap();
     assert_eq!(
         outcome.summary(),
-        "ventana activa: firefox — Mozilla Firefox"
+        "active window: firefox — Mozilla Firefox"
     );
     assert_eq!(
         runner.calls()[0],
@@ -171,7 +172,7 @@ fn open_app_uses_desktop_entry_and_spawns_without_shell() {
     assert_eq!(
         outcome,
         Outcome::Completed {
-            summary: "Abrir Firefox".to_owned()
+            summary: "Open Firefox".to_owned()
         }
     );
     assert_eq!(

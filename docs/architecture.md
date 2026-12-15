@@ -124,11 +124,12 @@ audit log JSONL + HUD / TTS opcional
 
 ### UI, tray, audio y hotkeys (diferidos)
 
-- **HUD**: app Rust nativa con `eframe`/`egui` para Windows, macOS y Linux, sin Electron/Tauri/webview ni QML de Quickshell (ADR 0008). El HUD solo dibuja `State`/`Effect`s y emite `Event`s; la lógica vive en `core`.
+- **HUD**: `crates/familiar/src/hud/` implementado con `eframe`/`egui` 0.33 (ADR 0008/0009): ventana frameless/always-on-top/transparente, `HudView`, botones Talk/Stop/Confirm/Reject/Cancel. El motor corre en un hilo propio (`hud/engine/`), la UI solo dibuja y manda comandos. IPC loopback TCP portable (`src/ipc.rs`) con discovery file + token; CLI `familiar ptt|confirm|reject|cancel|status`. Hotkey global `global-hotkey` (Windows/macOS/X11); en Wayland se usan bindings del compositor contra la CLI. Tray pendiente.
 - **Tray**: `tray-icon` multiplataforma detrás de un adapter chico.
 - **Hotkeys/PTT**: seam de plataforma: Windows (`RegisterHotKey`/hook), macOS (Carbon/`CGEventTap`), Linux X11 (`global-hotkey`/XRecord), Linux Wayland (portal GlobalShortcuts o binding del compositor llamando a la CLI). Hyprland es un adapter Linux, no el centro de la UI.
 - **Audio**: `cpal` multiplataforma (ya implementado para Linux; el mismo módulo sirve en Windows/macOS con adapters de formato/dispositivo si hace falta).
 - **TTS**: diferido; salida por defecto texto en el HUD. Después, local (Piper/Kokoro) o cloud opt-in, con barge-in que cancele media y lógica.
+- **i18n**: crate `familiar-i18n` con `Lang { En, Es }`, `Key` y diccionarios exhaustivos; default inglés, español por `language = "es"` o `FAMILIAR_LANG`. Todo texto de UI/CLI/prompt/summary pasa por `tr`/`trf`; los errores técnicos de bajo nivel siguen en inglés.
 
 ## Ejecutor de escritorio
 

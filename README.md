@@ -35,8 +35,14 @@ about to do, and only acts with your approval.
 - `familiar listen`: captures the microphone, resamples to 16 kHz, streams audio
   chunks to Hex, prints live partials and segments, and stops on Ctrl+C or
   `--seconds N` (`--no-agent` prints the transcript only)
+- `familiar hud`: cross-platform HUD (eframe/egui) with Talk/Stop/Confirm/Reject/Cancel,
+  live partials and the action preview; runs a portable loopback IPC server
+- `familiar ptt start|stop|toggle`, `familiar confirm|reject|cancel`, `familiar status`:
+  control a running HUD over IPC (useful for Wayland compositor bindings)
 - `familiar doctor`, `familiar config`, `familiar preview '<action-json>'`:
   inspect the environment, config, and action previews/risk tiers
+- **i18n**: English default with a Spanish dictionary in `familiar-i18n`; select with
+  `language = "es"` or `FAMILIAR_LANG=es`
 - a deterministic policy engine in `crates/core`, tested with `proptest` over
   random event sequences and snapshots for previews and tool schema
 - `familiar-desktop` executor: `observe`, `open_app`, `focus_window`, `type_text`,
@@ -52,7 +58,8 @@ about to do, and only acts with your approval.
 | Hex `/streams` client + WAV transcription | done |
 | Live microphone capture, incremental SSE, `listen` | done |
 | Desktop executor with allowlist and token re-verification | done (opt-in with `dry_run = false`) |
-| Global hotkey / push-to-talk, cross-platform HUD (eframe/egui), TTS | next |
+| Cross-platform HUD (eframe/egui), IPC, global hotkey on Win/macOS/X11 | done |
+| Wayland IPC bindings, tray icon, TTS, screenshots/OCR | next |
 
 ## Requirements
 
@@ -84,6 +91,8 @@ Configuration lives in `~/.config/familiar/config.toml`. Every field has a
 default, so the file is optional:
 
 ```toml
+language = "en"
+
 [hex]
 data_dir = "/home/tu-usuario/.local/share/hex"
 
@@ -103,8 +112,9 @@ allowed_commands = []
 `hex.data_dir` is the folder that contains Hex's `local-api.json`; omit it to
 use `$XDG_DATA_HOME/hex` or `~/.local/share/hex`. `agent.base_url` can point to
 any OpenAI-compatible provider and `agent.model` is passed through as-is.
-`desktop.dry_run` defaults to `true`; set it to `false` to execute confirmed
-actions. `desktop.allowed_commands` is the allowlist for `run_command`
+`language` is optional (`en` or `es`; defaults to `en`, or `FAMILIAR_LANG`/`LANG`
+if set). `desktop.dry_run` defaults to `true`; set it to `false` to execute
+confirmed actions. `desktop.allowed_commands` is the allowlist for `run_command`
 (`program` is matched exactly; empty means no shell commands).
 
 Check what familiar resolved:
@@ -125,17 +135,25 @@ familiar transcribe /tmp/audio.wav
 familiar run --wav /tmp/audio.wav
 familiar listen --seconds 5 --no-agent
 familiar listen
+familiar hud
+familiar ptt start
+familiar ptt stop
+familiar confirm
+familiar status
 ```
 
 `run` and `listen` need the agent API key; `transcribe` and `listen --no-agent`
-only need the running Hex app.
+only need the running Hex app. On Wayland the HUD skips native global hotkeys;
+bind `familiar ptt start` / `familiar ptt stop` in your compositor instead (on
+Windows, macOS and X11 the HUD registers `Ctrl+Alt+Space` as push-to-talk).
 
 ## Architecture
 
 ```text
-crates/core     Sesión pura: estados, eventos, efectos, riesgo y aprobaciones (sin IO)
-crates/desktop  Ejecutor Linux/Hyprland: gtk-launch, hyprctl, wtype, gio trash, ydotool
-crates/familiar CLI, config, cliente de Hex (/streams + SSE + WAV), agente y audio
+crates/core     Pure session: states, events, effects, risk and approvals (no IO)
+crates/i18n     Typed en/es dictionaries (familiar-i18n), default English
+crates/desktop  Linux/Hyprland executor: gtk-launch, hyprctl, wtype, gio trash, ydotool
+crates/familiar CLI, config, Hex /streams + SSE + WAV, agent, audio, IPC and HUD
 ```
 
 `core` is a deep module with no network, filesystem, or clock access: time
@@ -170,6 +188,8 @@ the Rust 1.88 MSRV, pins actions by SHA, and runs tests with nextest timeouts.
   and cross-platform HUD are next
 - screen observation uses `hyprctl` active-window metadata; screenshot capture
   and OCR/vision are not wired yet
+- tray icon integration and TTS are still pending
+- low-level error diagnostics are still English; UI/CLI copy is dictionary-based
 - no action replay yet: `SessionMachine::snapshot` drops pending approvals
 
 ## Contributing

@@ -104,7 +104,7 @@ impl SessionMachine {
             }];
         }
         let expires_at_ms = now_ms.saturating_add(super::APPROVAL_TTL_MS);
-        let rendered = crate::preview::preview(&action);
+        let rendered = crate::preview::preview(self.lang, &action);
         self.pending = Some(PendingAction {
             turn,
             action,

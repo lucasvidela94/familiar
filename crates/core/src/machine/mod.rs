@@ -5,6 +5,7 @@ pub mod types;
 pub use types::{APPROVAL_TTL_MS, Effect, Event, ResumePoint, SessionSnapshot, State};
 
 use crate::action::TurnId;
+use familiar_i18n::Lang;
 use types::PendingAction;
 
 #[derive(Debug)]
@@ -12,6 +13,7 @@ pub struct SessionMachine {
     pub(crate) state: State,
     pub(crate) next_turn_id: u64,
     pub(crate) pending: Option<PendingAction>,
+    pub(crate) lang: Lang,
 }
 
 impl Default for SessionMachine {
@@ -22,10 +24,15 @@ impl Default for SessionMachine {
 
 impl SessionMachine {
     pub const fn new() -> Self {
+        Self::with_lang(Lang::En)
+    }
+
+    pub const fn with_lang(lang: Lang) -> Self {
         Self {
             state: State::Idle,
             next_turn_id: 0,
             pending: None,
+            lang,
         }
     }
 
@@ -35,6 +42,7 @@ impl SessionMachine {
             state,
             next_turn_id: snapshot.next_turn_id,
             pending: None,
+            lang: Lang::En,
         }
     }
 

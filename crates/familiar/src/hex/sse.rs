@@ -3,9 +3,9 @@ use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum SseError {
-    #[error("el stream no es UTF-8 válido: {0}")]
+    #[error("stream is not valid UTF-8: {0}")]
     Utf8(String),
-    #[error("evento SSE inválido: {0}")]
+    #[error("invalid SSE event: {0}")]
     Json(#[from] serde_json::Error),
 }
 

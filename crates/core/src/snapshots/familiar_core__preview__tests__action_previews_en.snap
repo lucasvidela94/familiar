@@ -1,0 +1,16 @@
+---
+source: crates/core/src/preview.rs
+expression: rendered
+---
+[
+    "Look at Nautilus",
+    "Look at the screen",
+    "Open Firefox",
+    "Focus window “Notes”",
+    "Type “hello”",
+    "Click at (10, -20)",
+    "Press Control+S",
+    "Send message to Ana: “late”",
+    "Delete /tmp/draft.txt (cannot be undone)",
+    "Run command ls -la /tmp",
+]

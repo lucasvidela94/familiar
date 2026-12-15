@@ -6,23 +6,23 @@ use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum WavError {
-    #[error("no se pudo leer el WAV {path}: {source}")]
+    #[error("could not read WAV {path}: {source}")]
     Open {
         path: PathBuf,
         #[source]
         source: hound::Error,
     },
-    #[error("WAV inválido: {0}")]
+    #[error("invalid WAV: {0}")]
     Invalid(String),
     #[error(
-        "el WAV debe ser mono a 16 kHz (tiene {channels} canales a {sample_rate} Hz); convertí con: ffmpeg -i entrada -ar 16000 -ac 1 -c:a pcm_s16le salida.wav"
+        "WAV must be mono at 16 kHz (got {channels} channels at {sample_rate} Hz); convert with: ffmpeg -i input -ar 16000 -ac 1 -c:a pcm_s16le output.wav"
     )]
     Unsupported { channels: u16, sample_rate: u32 },
 }
 
 pub fn load_wav_f32(path: &Path) -> Result<Vec<f32>, WavError> {
     let file = File::open(path)
-        .map_err(|_| WavError::Invalid(format!("no se pudo abrir {}", path.display())))?;
+        .map_err(|_| WavError::Invalid(format!("could not open {}", path.display())))?;
     let reader = WavReader::new(BufReader::new(file)).map_err(|error| WavError::Open {
         path: path.to_path_buf(),
         source: error,
@@ -51,7 +51,7 @@ pub fn load_wav_f32(path: &Path) -> Result<Vec<f32>, WavError> {
                 let value = sample.map_err(|error| WavError::Invalid(error.to_string()))?;
                 if !value.is_finite() {
                     return Err(WavError::Invalid(
-                        "el WAV contiene muestras no finitas".to_owned(),
+                        "WAV contains non-finite samples".to_owned(),
                     ));
                 }
                 out.push(value);
@@ -60,12 +60,12 @@ pub fn load_wav_f32(path: &Path) -> Result<Vec<f32>, WavError> {
         }
         (format, bits) => {
             return Err(WavError::Invalid(format!(
-                "formato no soportado: {format:?} de {bits} bits (usá PCM 16 o float 32)"
+                "unsupported format: {format:?} with {bits} bits (use PCM 16 or float 32)"
             )));
         }
     };
     if samples.is_empty() {
-        return Err(WavError::Invalid("el WAV está vacío".to_owned()));
+        return Err(WavError::Invalid("WAV is empty".to_owned()));
     }
     Ok(samples)
 }

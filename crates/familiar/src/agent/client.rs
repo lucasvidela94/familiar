@@ -6,19 +6,19 @@ use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum AgentError {
-    #[error("falta la variable de entorno {0} con la API key")]
+    #[error("environment variable {0} with the API key is missing")]
     MissingApiKey(String),
-    #[error("la variable de entorno {0} está vacía")]
+    #[error("environment variable {0} is empty")]
     EmptyApiKey(String),
-    #[error("base_url del agente vacía")]
+    #[error("agent base_url is empty")]
     EmptyBaseUrl,
-    #[error("error de transporte del agente: {0}")]
+    #[error("agent transport error: {0}")]
     Transport(String),
-    #[error("respuesta JSON inválida: {0}")]
+    #[error("invalid JSON response: {0}")]
     Json(#[from] serde_json::Error),
-    #[error("el agente no propuso una acción: {0}")]
+    #[error("agent did not propose an action: {0}")]
     NoAction(String),
-    #[error("acción inválida devuelta por el modelo: {0}")]
+    #[error("invalid action returned by the model: {0}")]
     InvalidAction(String),
 }
 
@@ -79,7 +79,7 @@ impl AgentClient {
                 "type": "function",
                 "function": {
                     "name": "propose_action",
-                    "description": "Propone una única acción atómica sobre el escritorio",
+                    "description": "Propose a single atomic desktop action",
                     "parameters": action_schema()
                 }
             }]
@@ -100,7 +100,7 @@ fn parse_response(body: &str) -> Result<Action, AgentError> {
                     .pointer("/function/arguments")
                     .and_then(Value::as_str)
                     .ok_or_else(|| {
-                        AgentError::NoAction("la herramienta no trajo arguments".to_owned())
+                        AgentError::NoAction("the tool call did not include arguments".to_owned())
                     })?;
                 return parse_action(arguments);
             }
@@ -110,7 +110,7 @@ fn parse_response(body: &str) -> Result<Action, AgentError> {
         return parse_action(content);
     }
     Err(AgentError::NoAction(
-        "respuesta sin tool_calls ni content".to_owned(),
+        "response has neither tool_calls nor content".to_owned(),
     ))
 }
 

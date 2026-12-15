@@ -31,17 +31,17 @@ impl HexEvents {
 
 #[derive(Debug, Error)]
 pub enum HexError {
-    #[error("discovery de Hex: {0}")]
+    #[error("Hex discovery: {0}")]
     Discovery(#[from] DiscoveryError),
     #[error("WAV: {0}")]
     Wav(#[from] WavError),
-    #[error("error de transporte con Hex: {0}")]
+    #[error("Hex transport error: {0}")]
     Transport(String),
-    #[error("JSON inválido de Hex: {0}")]
+    #[error("invalid JSON from Hex: {0}")]
     Json(#[from] serde_json::Error),
-    #[error("SSE inválido de Hex: {0}")]
+    #[error("invalid SSE from Hex: {0}")]
     Sse(#[from] super::sse::SseError),
-    #[error("protocolo de Hex: {0}")]
+    #[error("Hex protocol: {0}")]
     Protocol(String),
 }
 
@@ -208,9 +208,7 @@ impl HexClient {
 
     pub fn transcribe_samples(&self, samples_f32le: &[u8]) -> Result<Transcript, HexError> {
         if samples_f32le.is_empty() {
-            return Err(HexError::Protocol(
-                "no hay audio para transcribir".to_owned(),
-            ));
+            return Err(HexError::Protocol("no audio to transcribe".to_owned()));
         }
         let stream = self.create_stream()?;
         for chunk in samples_f32le.chunks(AUDIO_CHUNK_BYTES) {

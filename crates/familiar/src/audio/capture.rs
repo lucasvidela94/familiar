@@ -5,13 +5,13 @@ use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum AudioError {
-    #[error("no hay dispositivo de entrada de audio")]
+    #[error("no audio input device")]
     NoInputDevice,
-    #[error("error de captura de audio: {0}")]
+    #[error("audio capture error: {0}")]
     Capture(String),
-    #[error("formato de audio no soportado: {0}")]
+    #[error("unsupported audio format: {0}")]
     UnsupportedFormat(String),
-    #[error("frecuencia de muestreo inválida: {0}")]
+    #[error("invalid sample rate: {0}")]
     InvalidRate(u32),
 }
 

@@ -175,10 +175,10 @@ fn session_confirms_reversible_action_and_dry_runs() {
         app: "Firefox".to_owned(),
     };
     let (output, _request) = run_session(&action, "s\n");
-    assert!(output.contains("Acción propuesta: Abrir Firefox"));
-    assert!(output.contains("Riesgo: reversible"));
-    assert!(output.contains("[s] confirmar / [n] rechazar / [c] cancelar"));
-    assert!(output.contains("dry-run [usuario]: Abrir Firefox"));
+    assert!(output.contains("Proposed action: Open Firefox"));
+    assert!(output.contains("Risk: reversible"));
+    assert!(output.contains("[s] confirm / [n] reject / [c] cancel"));
+    assert!(output.contains("dry-run [user]: Open Firefox"));
 }
 
 #[test]
@@ -187,7 +187,7 @@ fn session_rejects_action() {
         app: "Firefox".to_owned(),
     };
     let (output, _request) = run_session(&action, "n\n");
-    assert!(output.contains("Acción rechazada."));
+    assert!(output.contains("Action rejected."));
     assert!(!output.contains("dry-run"));
 }
 
@@ -197,8 +197,8 @@ fn session_readonly_action_runs_without_confirmation() {
         app: Some("Nautilus".to_owned()),
     };
     let (output, _request) = run_session(&action, "");
-    assert!(output.contains("dry-run [política]: Mirar Nautilus"));
-    assert!(!output.contains("Acción propuesta"));
+    assert!(output.contains("dry-run [policy]: Look at Nautilus"));
+    assert!(!output.contains("Proposed action"));
 }
 
 #[test]
@@ -207,7 +207,7 @@ fn session_high_impact_shows_consequence() {
         path: "/tmp/x".to_owned(),
     };
     let (output, _request) = run_session(&action, "s\n");
-    assert!(output.contains("Riesgo: alto impacto"));
-    assert!(output.contains("no se puede deshacer"));
-    assert!(output.contains("dry-run [usuario]: Borrar /tmp/x"));
+    assert!(output.contains("Risk: high impact"));
+    assert!(output.contains("cannot be undone"));
+    assert!(output.contains("dry-run [user]: Delete /tmp/x"));
 }

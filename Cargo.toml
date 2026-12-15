@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/core", "crates/desktop", "crates/familiar"]
+members = ["crates/core", "crates/desktop", "crates/familiar", "crates/i18n"]
 resolver = "3"
 
 [workspace.package]
@@ -12,10 +12,14 @@ description = "Personal voice companion for the desktop, reusing Hex local speec
 [workspace.dependencies]
 familiar-core = { version = "0.1.0", path = "crates/core" }
 familiar-desktop = { version = "0.1.0", path = "crates/desktop" }
+familiar-i18n = { version = "0.1.0", path = "crates/i18n" }
 anyhow = "1.0.105"
 clap = { version = "4.6.10", features = ["derive"] }
 cpal = "0.18.2"
 ctrlc = "3.5.2"
+eframe = { version = "0.33.0", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
+getrandom = "0.4.3"
+global-hotkey = "0.11.0"
 hound = "3.5.1"
 insta = "1.49.0"
 proptest = "1.12.0"

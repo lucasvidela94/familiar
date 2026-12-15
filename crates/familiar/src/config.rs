@@ -10,21 +10,23 @@ use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum ConfigError {
-    #[error("no se pudo leer {path}: {source}")]
+    #[error("could not read {path}: {source}")]
     Read {
         path: PathBuf,
         #[source]
         source: io::Error,
     },
-    #[error("configuración TOML inválida: {0}")]
+    #[error("invalid TOML configuration: {0}")]
     Parse(#[from] toml::de::Error),
-    #[error("no se encontró HOME ni XDG_CONFIG_HOME")]
+    #[error("HOME or XDG_CONFIG_HOME not found")]
     NoConfigDir,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
     pub hex: HexConfig,
     pub agent: AgentConfig,
     pub approvals: ApprovalsConfig,
@@ -112,6 +114,7 @@ mod tests {
     #[test]
     fn defaults_are_valid() {
         let config = Config::default();
+        assert_eq!(config.language, None);
         assert_eq!(config.hex.data_dir, None);
         assert_eq!(config.agent.base_url, "https://api.deepseek.com");
         assert_eq!(config.agent.api_key_env, "DEEPSEEK_API_KEY");

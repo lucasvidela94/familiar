@@ -52,7 +52,7 @@ fn reversible_action_requires_confirmation_and_confirm_executes_once() {
             turn,
             action_id: expected_id,
             tier: RiskTier::Reversible,
-            preview: "Abrir Firefox".to_owned(),
+            preview: "Open Firefox".to_owned(),
             expires_at_ms: 1_000 + APPROVAL_TTL_MS,
         }]
     );

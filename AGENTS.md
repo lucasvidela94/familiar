@@ -28,6 +28,12 @@ Escribí tres líneas: **Y** (problema real), **Supuesto** (premisa más frágil
 - Privacidad de logs (de Hex): nunca persistir texto dictado, audio, URLs completas, títulos de ventana ni payloads; el audit guarda solo acción/id/decisión. Audio y frames de pantalla son efímeros y los archivos de estado son owner-only.
 - No shell-out a `curl` para HTTPS: un solo módulo cliente; los child processes se construyen por un helper cuando exista ejecutor.
 
+## i18n
+
+- Every user-facing string (CLI, HUD, previews, narratives, summaries) goes through `familiar-i18n` keys: `Key` in `crates/i18n/src/keys.rs`, exhaustive dictionaries in `en.rs` and `es.rs`, interpolation with `trf`.
+- Never add a literal user-facing string in Rust; add the key in both dictionaries and use `tr`/`trf`.
+- Default language is English; `language` config or `FAMILIAR_LANG`/`LANG` selects Spanish.
+
 ## Código
 
 - Errores: `thiserror` en libs, `anyhow` solo en binarios. Nada de `Box<dyn Error>` ni `String` como error.
